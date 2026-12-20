@@ -1,0 +1,117 @@
+name: Build & Release APK
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: "Publish APK as a GitHub Release"
+        required: false
+        type: boolean
+        default: true
+      release_tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: false
+        type: string
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-release-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare signing keystore
+        id: signing
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          KEYSTORE_FILE="${GITHUB_WORKSPACE}/my-upload-key.jks"
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+            echo "keystore_path=$KEYSTORE_FILE" >> "$GITHUB_OUTPUT"
+            echo "store_password=$STORE_PASSWORD" >> "$GITHUB_OUTPUT"
+            echo "key_password=$KEY_PASSWORD" >> "$GITHUB_OUTPUT"
+            echo "used_permanent_key=true" >> "$GITHUB_OUTPUT"
+            echo "### Release Signing" >> "$GITHUB_STEP_SUMMARY"
+            echo "Signed with repository GitHub Secrets." >> "$GITHUB_STEP_SUMMARY"
+          else
+            TEMP_PASS="$(openssl rand -base64 18)"
+            echo "::add-mask::$TEMP_PASS"
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_FILE" \
+              -alias upload \
+              -keyalg RSA -keysize 2048 -validity 3650 \
+              -storepass "$TEMP_PASS" \
+              -keypass "$TEMP_PASS" \
+              -dname "CN=HafezKoochooloo,OU=Mobile,O=Hafez,L=Tehran,C=IR"
+            echo "keystore_path=$KEYSTORE_FILE" >> "$GITHUB_OUTPUT"
+            echo "store_password=$TEMP_PASS" >> "$GITHUB_OUTPUT"
+            echo "key_password=$TEMP_PASS" >> "$GITHUB_OUTPUT"
+            echo "used_permanent_key=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Temporary Signing Key Used"
+              echo "No release signing secrets were found, so a temporary keystore was generated for this build."
+              echo "To update existing installations or publish to Google Play, add these GitHub Repository Secrets:"
+              echo "- \`RELEASE_KEYSTORE_BASE64\` (base64 of your .jks file with alias \`upload\`)"
+              echo "- \`STORE_PASSWORD\`"
+              echo "- \`KEY_PASSWORD\`"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build Release APK
+        env:
+          KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
+          STORE_PASSWORD: ${{ steps.signing.outputs.store_password }}
+          KEY_PASSWORD: ${{ steps.signing.outputs.key_password }}
+        run: ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Prepare Release APK artifact
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/HafezKoochooloo-release.apk
+          ls -lh dist/HafezKoochooloo-release.apk
+
+      - name: Clean up temporary keystore
+        if: always()
+        run: rm -f "${GITHUB_WORKSPACE}/my-upload-key.jks"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HafezKoochooloo-release-apk
+          path: dist/HafezKoochooloo-release.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.create_release)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release_tag }}
+          name: "حافظ کوچولو ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release_tag }}"
+          generate_release_notes: true
+          files: dist/HafezKoochooloo-release.apk

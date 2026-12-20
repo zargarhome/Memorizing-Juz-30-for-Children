@@ -114,3 +114,25 @@ app/src/main/java/com/example/
 ```bash
 ./gradlew assembleDebug
 ```
+
+---
+
+## ساخت خودکار Release APK در GitHub
+
+این پروژه شامل یک گردش‌کار **GitHub Actions** در مسیر `.github/workflows/build-release-apk.yml` است که فایل **`HafezKoochooloo-release.apk`** را به‌صورت خودکار می‌سازد و در بخش **Releases** گیت‌هاب منتشر می‌کند.
+
+### نحوه انتشار نسخه جدید
+- **روش ۱ (تگ نسخه):** یک تگ با پیشوند `v` بسازید و پوش کنید:
+  ```bash
+  git tag v1.0.0
+  git push origin v1.0.0
+  ```
+- **روش ۲ (دستی):** در مخزن گیت‌هاب به تب **Actions** → **Build & Release APK** بروید و گزینه **Run workflow** را بزنید.
+
+### امضای دائمی برای آپدیت و انتشار (اختیاری)
+برای این‌که فایل Release APK با کلید دائمی خودتان امضا شود، این ۳ مقدار را در **Settings → Secrets and variables → Actions** مخزن گیت‌هاب اضافه کنید:
+- `RELEASE_KEYSTORE_BASE64`: محتوای Base64 فایل `.jks` با نام مستعار (`alias`) برابر `upload`
+- `STORE_PASSWORD`: رمز فایل keystore
+- `KEY_PASSWORD`: رمز کلید
+> اگر این مقادیر تنظیم نشوند، GitHub Actions برای تولید APK قابل تست به‌صورت خودکار یک کلید موقت می‌سازد و آن را پس از اتمام بیلد حذف می‌کند.
+
