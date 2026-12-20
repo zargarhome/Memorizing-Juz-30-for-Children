@@ -30,12 +30,39 @@ data class ReciterInfo(
 )
 
 enum class QuizMode(val titleFa: String, val subtitleFa: String) {
+    VISUAL_WORDS("مسابقه تصویری کلمات", "با تصویرهای شاد، کلمه درست آیه را پیدا کن"),
     COMPLETE_AYAH("کامل کردن آیه", "کلمه‌ی جاافتاده را پیدا کن"),
     GUESS_SURAH("حدس نام سوره", "این آیه مال کدام سوره است؟"),
     MEANING_MATCH("معنی ساده آیه", "معنی قشنگ این آیه چیست؟"),
     ORDER_AYAHS("مرتب کردن آیات", "آیات را به ترتیب درست بچین"),
     AUDIO_QUIZ("آزمون شنیداری", "بشنو و حدس بزن کدام سوره است")
 }
+
+enum class VisualWordIcon {
+    PEOPLE,
+    DAWN,
+    FOUNTAIN,
+    ELEPHANT,
+    FIRE,
+    HOURGLASS,
+    HEART,
+    SUN,
+    MOON,
+    NIGHT,
+    BIRD,
+    SKY,
+    STONE,
+    MOUNTAIN,
+    FIG,
+    KAABA
+}
+
+data class VisualWordOption(
+    val wordArabic: String,
+    val meaningFa: String,
+    val icon: VisualWordIcon,
+    val accentHex: Long
+)
 
 data class QuizQuestion(
     val id: Int,
@@ -48,6 +75,7 @@ data class QuizQuestion(
     val correctIndex: Int,
     val encouragementFa: String,
     val orderedAyahsCorrect: List<String> = emptyList(),
+    val visualOptions: List<VisualWordOption> = emptyList(),
     val audioUrl: String? = null,
     val audioAyahNumber: Int = 1
 )

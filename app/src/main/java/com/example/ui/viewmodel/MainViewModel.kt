@@ -63,6 +63,8 @@ data class QuizUiState(
     val isAnswerRevealed: Boolean = false,
     val isLastOrderCorrect: Boolean = false,
     val score: Int = 0,
+    val comboStreak: Int = 0,
+    val bestCombo: Int = 0,
     val lastStarsEarned: Int = 0,
     val focusSurahNumber: Int? = null
 )
@@ -629,15 +631,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // Quiz Engine (now 5 modes including ORDER_AYAHS & AUDIO_QUIZ!)
+    // Quiz Engine (now 6 modes including VISUAL_WORDS!)
     fun startQuiz(mode: QuizMode, focusSurahNumber: Int? = null) {
         audioManager.stop()
         val folder = Juz30SeedData.getReciter(userStats.value.selectedReciterId).everyAyahFolder
+        val questionCount = if (mode == QuizMode.VISUAL_WORDS) 6 else 5
         viewModelScope.launch {
             val questions = repository.generateQuizQuestions(
                 mode = mode,
                 focusSurahNumber = focusSurahNumber,
-                questionCount = 5,
+                questionCount = questionCount,
                 resolveAudioSource = { s, a ->
                     audioCacheManager.getPlayableSource(folder, s, a)
                 }
@@ -653,6 +656,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 isAnswerRevealed = false,
                 isLastOrderCorrect = false,
                 score = 0,
+                comboStreak = 0,
+                bestCombo = 0,
                 lastStarsEarned = 0,
                 focusSurahNumber = focusSurahNumber
             )
@@ -687,11 +692,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val pickedTexts = currentSelection.map { currentQ.options[it] }
             val isCorrect = pickedTexts == currentQ.orderedAyahsCorrect
             _quizState.update {
+                val nextCombo = if (isCorrect) it.comboStreak + 1 else 0
                 it.copy(
                     selectedOrderIndices = currentSelection,
                     isAnswerRevealed = true,
                     isLastOrderCorrect = isCorrect,
-                    score = if (isCorrect) it.score + 1 else it.score
+                    score = if (isCorrect) it.score + 1 else it.score,
+                    comboStreak = nextCombo,
+                    bestCombo = maxOf(it.bestCombo, nextCombo)
                 )
             }
         } else {
@@ -706,10 +714,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val isCorrect = optionIndex == currentQ.correctIndex
         audioManager.stop()
         _quizState.update {
+            val nextCombo = if (isCorrect) it.comboStreak + 1 else 0
             it.copy(
                 selectedOptionIndex = optionIndex,
                 isAnswerRevealed = true,
-                score = if (isCorrect) it.score + 1 else it.score
+                score = if (isCorrect) it.score + 1 else it.score,
+                comboStreak = nextCombo,
+                bestCombo = maxOf(it.bestCombo, nextCombo)
             )
         }
     }

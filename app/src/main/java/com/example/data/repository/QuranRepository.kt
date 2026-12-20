@@ -15,6 +15,8 @@ import com.example.data.model.NumberUtils.toPersianDigits
 import com.example.data.model.QuizMode
 import com.example.data.model.QuizQuestion
 import com.example.data.model.SurahWithProgress
+import com.example.data.model.VisualWordIcon
+import com.example.data.model.VisualWordOption
 import com.example.data.remote.AlQuranApiService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -540,6 +542,42 @@ class QuranRepository(
             return@withContext questions
         }
 
+        if (mode == QuizMode.VISUAL_WORDS) {
+            val allItems = visualWordQuizItems()
+            val candidateItems = if (focusSurahNumber != null) {
+                val matching = allItems.filter { it.surahNumber == focusSurahNumber }
+                if (matching.isNotEmpty()) matching else allItems
+            } else {
+                allItems
+            }.shuffled().take(questionCount.coerceAtLeast(6))
+
+            val allOptionsPool = allItems.map { it.correctOption }
+            for (item in candidateItems) {
+                val distractors = allOptionsPool
+                    .filter { it.icon != item.correctOption.icon }
+                    .shuffled()
+                    .take(3)
+                val visualChoices = (distractors + item.correctOption).shuffled()
+                val correctIdx = visualChoices.indexOfFirst { it.icon == item.correctOption.icon }
+                val meta = Juz30SeedData.getSurahMeta(item.surahNumber)
+                questions += QuizQuestion(
+                    id = qId++,
+                    mode = QuizMode.VISUAL_WORDS,
+                    surahNumber = item.surahNumber,
+                    surahNameFa = meta.persianName,
+                    promptArabic = item.blankedAyah,
+                    promptFa = "تصویر و کلمه درست برای این آیه از سوره ${meta.persianName} کدام است؟",
+                    options = visualChoices.map { it.wordArabic },
+                    correctIndex = correctIdx,
+                    encouragementFa = "آفرین قهرمان! «${item.correctOption.wordArabic}» یعنی «${item.correctOption.meaningFa}»!",
+                    visualOptions = visualChoices,
+                    audioUrl = resolveAudioSource(item.surahNumber, item.ayahNumber),
+                    audioAyahNumber = item.ayahNumber
+                )
+            }
+            return@withContext questions
+        }
+
         val shuffled = poolAyahs.shuffled()
         for (ayah in shuffled) {
             if (questions.size >= questionCount) break
@@ -640,8 +678,35 @@ class QuranRepository(
                 }
 
                 QuizMode.ORDER_AYAHS -> Unit
+                QuizMode.VISUAL_WORDS -> Unit
             }
         }
         questions
     }
+
+    private data class VisualWordQuestionSeed(
+        val surahNumber: Int,
+        val ayahNumber: Int,
+        val blankedAyah: String,
+        val correctOption: VisualWordOption
+    )
+
+    private fun visualWordQuizItems(): List<VisualWordQuestionSeed> = listOf(
+        VisualWordQuestionSeed(114, 1, "قُلْ أَعُوذُ بِرَبِّ ••••••", VisualWordOption("النَّاسِ", "مردم", VisualWordIcon.PEOPLE, 0xFF0D9488)),
+        VisualWordQuestionSeed(113, 1, "قُلْ أَعُوذُ بِرَبِّ ••••••", VisualWordOption("الْفَلَقِ", "سپیده‌دم", VisualWordIcon.DAWN, 0xFFF59E0B)),
+        VisualWordQuestionSeed(108, 1, "إِنَّا أَعْطَيْنَاكَ ••••••", VisualWordOption("الْكَوْثَرَ", "چشمه خیر و برکت", VisualWordIcon.FOUNTAIN, 0xFF0EA5E9)),
+        VisualWordQuestionSeed(105, 1, "أَلَمْ تَرَ كَيْفَ فَعَلَ رَبُّكَ بِأَصْحَابِ ••••••", VisualWordOption("الْفِيلِ", "فیل", VisualWordIcon.ELEPHANT, 0xFF7C3AED)),
+        VisualWordQuestionSeed(111, 3, "سَيَصْلَىٰ •••••• ذَاتَ لَهَبٍ", VisualWordOption("نَارًا", "آتش", VisualWordIcon.FIRE, 0xFFF97316)),
+        VisualWordQuestionSeed(103, 1, "وَ•••••• إِنَّ الْإِنسَانَ لَفِي خُسْرٍ", VisualWordOption("الْعَصْرِ", "زمان و عصر", VisualWordIcon.HOURGLASS, 0xFF10B981)),
+        VisualWordQuestionSeed(114, 5, "الَّذِي يُوَسْوِسُ فِي •••••• النَّاسِ", VisualWordOption("صُدُورِ", "سینه‌ها و دل‌ها", VisualWordIcon.HEART, 0xFFE11D48)),
+        VisualWordQuestionSeed(91, 1, "وَ•••••• وَضُحَاهَا", VisualWordOption("الشَّمْسِ", "خورشید", VisualWordIcon.SUN, 0xFFD97706)),
+        VisualWordQuestionSeed(91, 2, "وَ•••••• إِذَا تَلَاهَا", VisualWordOption("الْقَمَرِ", "ماه", VisualWordIcon.MOON, 0xFF6366F1)),
+        VisualWordQuestionSeed(92, 1, "وَ•••••• إِذَا يَغْشَىٰ", VisualWordOption("اللَّيْلِ", "شب پرستاره", VisualWordIcon.NIGHT, 0xFF334155)),
+        VisualWordQuestionSeed(105, 3, "وَأَرْسَلَ عَلَيْهِمْ •••••• أَبَابِيلَ", VisualWordOption("طَيْرًا", "پرندگان", VisualWordIcon.BIRD, 0xFFEC4899)),
+        VisualWordQuestionSeed(86, 1, "وَ•••••• وَالطَّارِقِ", VisualWordOption("السَّمَاءِ", "آسمان", VisualWordIcon.SKY, 0xFF0284C7)),
+        VisualWordQuestionSeed(105, 4, "تَرْمِيهِم بِ•••••• مِّن سِجِّيلٍ", VisualWordOption("حِجَارَةٍ", "سنگریزه", VisualWordIcon.STONE, 0xFF64748B)),
+        VisualWordQuestionSeed(78, 7, "وَ•••••• أَوْتَادًا", VisualWordOption("الْجِبَالَ", "کوه‌ها", VisualWordIcon.MOUNTAIN, 0xFF0F766E)),
+        VisualWordQuestionSeed(95, 1, "وَ•••••• وَالزَّيْتُونِ", VisualWordOption("التِّينِ", "انجیر", VisualWordIcon.FIG, 0xFF8B5CF6)),
+        VisualWordQuestionSeed(106, 3, "فَلْيَعْبُدُوا رَبَّ هَٰذَا ••••••", VisualWordOption("الْبَيْتِ", "خانه کعبه", VisualWordIcon.KAABA, 0xFF1F2937))
+    )
 }

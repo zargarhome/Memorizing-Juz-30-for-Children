@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.FormatListNumbered
 import androidx.compose.material.icons.rounded.Hearing
+import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Translate
@@ -56,6 +58,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -70,6 +73,7 @@ import com.example.R
 import com.example.data.local.QuizResultEntity
 import com.example.data.model.NumberUtils.toPersianDigits
 import com.example.data.model.QuizMode
+import com.example.data.model.VisualWordIcon
 import com.example.media.AudioPlaybackState
 import com.example.media.PlaybackSource
 import com.example.ui.components.AudioEqualizerBars
@@ -80,6 +84,8 @@ import com.example.ui.components.JoyfulAnimatedBackground
 import com.example.ui.components.RainbowStickerConfetti
 import com.example.ui.components.StaggeredReveal
 import com.example.ui.components.ThreeStarRating
+import com.example.ui.components.VisualWordIllustration
+import com.example.ui.components.VisualWordOptionCard
 import com.example.ui.components.bouncyClickable
 import com.example.ui.theme.AmiriQuranFontFamily
 import com.example.ui.theme.BerryContainer
@@ -211,7 +217,15 @@ private fun QuizMenuContent(
         }
 
         item {
-            StaggeredReveal(delayMillis = 40) {
+            StaggeredReveal(delayMillis = 20) {
+                FeaturedVisualCompetitionCard(
+                    onClick = { onStartQuiz(QuizMode.VISUAL_WORDS) }
+                )
+            }
+        }
+
+        item {
+            StaggeredReveal(delayMillis = 60) {
                 QuizModeCard(
                     mode = QuizMode.AUDIO_QUIZ,
                     icon = Icons.Rounded.Hearing,
@@ -384,6 +398,133 @@ private fun QuizModeCard(
 }
 
 @Composable
+private fun FeaturedVisualCompetitionCard(
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .bouncyClickable(onClick = onClick)
+            .testTag("quiz_mode_visual_words"),
+        shape = RoundedCornerShape(28.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp),
+        border = BorderStroke(2.dp, Color.White.copy(alpha = 0.7f)),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            Color(0xFF0EA5E9),
+                            Color(0xFF8B5CF6),
+                            Color(0xFFEC4899)
+                        )
+                    )
+                )
+                .padding(18.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color(0xFFFEF08A)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AutoAwesome,
+                                contentDescription = null,
+                                tint = Color(0xFF713F12),
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Text(
+                                text = "جدید • مسابقه تصویری",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                color = Color(0xFF713F12)
+                            )
+                        }
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            VisualWordIcon.SUN to Color(0xFFFBBF24),
+                            VisualWordIcon.FIG to Color(0xFFA855F7),
+                            VisualWordIcon.KAABA to Color(0xFFF59E0B)
+                        ).forEachIndexed { idx, (icon, color) ->
+                            GentleFloatBox(amplitude = 3.dp, durationMs = 1700 + idx * 250) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = Color.White.copy(alpha = 0.92f),
+                                    shadowElevation = 2.dp,
+                                    modifier = Modifier.size(38.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        VisualWordIllustration(
+                                            icon = icon,
+                                            accentColor = color,
+                                            modifier = Modifier.size(30.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = QuizMode.VISUAL_WORDS.titleFa,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White
+                            )
+                        )
+                        Text(
+                            text = QuizMode.VISUAL_WORDS.subtitleFa,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.92f)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White,
+                        shadowElevation = 3.dp,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.PlayArrow,
+                                contentDescription = "شروع مسابقه تصویری",
+                                tint = Color(0xFF7C3AED),
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun QuizActiveContent(
     quizState: QuizUiState,
     audioState: AudioPlaybackState,
@@ -415,16 +556,47 @@ private fun QuizActiveContent(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground
             )
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = HoneyContainer
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "${quizState.score.toPersianDigits()} درست",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color(0xFF5C3A00),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                )
+                if (quizState.comboStreak >= 2) {
+                    GentlePulseBox {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = CoralJoy
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.LocalFireDepartment,
+                                    contentDescription = "زنجیره پاسخ درست",
+                                    tint = Color(0xFFFEF08A),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "${quizState.comboStreak.toPersianDigits()}×",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = Color.White
+                                )
+                            }
+                        }
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = HoneyContainer
+                ) {
+                    Text(
+                        text = "${quizState.score.toPersianDigits()} درست",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color(0xFF5C3A00),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
             }
         }
 
@@ -464,14 +636,20 @@ private fun QuizActiveContent(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(50),
-                                color = if (q.mode == QuizMode.AUDIO_QUIZ) BerryContainer
-                                else MaterialTheme.colorScheme.primaryContainer
+                                color = when (q.mode) {
+                                    QuizMode.AUDIO_QUIZ -> BerryContainer
+                                    QuizMode.VISUAL_WORDS -> Color(0xFFF3E8FF)
+                                    else -> MaterialTheme.colorScheme.primaryContainer
+                                }
                             ) {
                                 Text(
                                     text = q.mode.titleFa,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = if (q.mode == QuizMode.AUDIO_QUIZ) BerryPurple
-                                    else MaterialTheme.colorScheme.onPrimaryContainer,
+                                    color = when (q.mode) {
+                                        QuizMode.AUDIO_QUIZ -> BerryPurple
+                                        QuizMode.VISUAL_WORDS -> Color(0xFF6D28D9)
+                                        else -> MaterialTheme.colorScheme.onPrimaryContainer
+                                    },
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                                 )
                             }
@@ -539,6 +717,43 @@ private fun QuizActiveContent(
                                 textAlign = TextAlign.Center,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
                             )
+
+                            if (q.mode == QuizMode.VISUAL_WORDS && !q.audioUrl.isNullOrBlank()) {
+                                val isHintPlaying = audioState.isPlaying && audioState.source == PlaybackSource.QUIZ_AUDIO
+                                val isHintPreparing = audioState.isPreparing && audioState.source == PlaybackSource.QUIZ_AUDIO
+                                OutlinedButton(
+                                    onClick = onReplayQuizAudio,
+                                    shape = RoundedCornerShape(50),
+                                    border = BorderStroke(1.4.dp, BerryPurple.copy(alpha = 0.55f)),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = BerryPurple),
+                                    modifier = Modifier
+                                        .height(48.dp)
+                                        .testTag("quiz_visual_audio_hint_button")
+                                ) {
+                                    if (isHintPreparing) {
+                                        CircularProgressIndicator(
+                                            color = BerryPurple,
+                                            strokeWidth = 2.dp,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    } else {
+                                        Icon(
+                                            Icons.Rounded.VolumeUp,
+                                            contentDescription = "پخش صوت راهنما",
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = if (isHintPlaying) "در حال پخش آیه..." else "پخش صوت آیه (راهنما)",
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                    if (isHintPlaying) {
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        AudioEqualizerBars(isPlaying = true, barColor = BerryPurple)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -625,6 +840,37 @@ private fun QuizActiveContent(
                             }
                         }
                     }
+                } else if (q.mode == QuizMode.VISUAL_WORDS && q.visualOptions.isNotEmpty()) {
+                    val rows = q.visualOptions.withIndex().toList().chunked(2)
+                    items(rows.size) { rowIndex ->
+                        val rowItems = rows[rowIndex]
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            rowItems.forEach { (idx, visualOption) ->
+                                val revealed = quizState.isAnswerRevealed
+                                val isSelected = quizState.selectedOptionIndex == idx
+                                val isCorrect = idx == q.correctIndex
+                                StaggeredReveal(
+                                    delayMillis = idx * 65,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    VisualWordOptionCard(
+                                        option = visualOption,
+                                        isSelected = isSelected,
+                                        isCorrect = isCorrect,
+                                        revealed = revealed,
+                                        onClick = { onSubmitAnswer(idx) },
+                                        modifier = Modifier.testTag("quiz_visual_option_$idx")
+                                    )
+                                }
+                            }
+                            if (rowItems.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
                 } else {
                     items(q.options.indices.toList()) { idx ->
                         val optionText = q.options[idx]
@@ -694,7 +940,14 @@ private fun QuizActiveContent(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = if (correct) q.encouragementFa else "نزدیک بود! ترتیب یا جواب درست را روی کارت‌ها علامت زدیم.",
+                                text = when {
+                                    correct && quizState.comboStreak >= 2 ->
+                                        "${q.encouragementFa}  🔥 زنجیره ${quizState.comboStreak.toPersianDigits()} پاسخ درست پیاپی!"
+                                    correct -> q.encouragementFa
+                                    q.mode == QuizMode.VISUAL_WORDS ->
+                                        "نزدیک بود! کلمه درست و معنی آن با قاب سبز مشخص شد."
+                                    else -> "نزدیک بود! ترتیب یا جواب درست را روی کارت‌ها علامت زدیم."
+                                },
                                 style = MaterialTheme.typography.labelLarge,
                                 color = if (correct) LeafSuccess else Color(0xFF5C3A00),
                                 textAlign = TextAlign.Center,
@@ -781,6 +1034,30 @@ private fun QuizResultContent(
                         color = Color(0xFF5C3A00),
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
+                }
+                if (quizState.bestCombo >= 2) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = CoralContainer
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.LocalFireDepartment,
+                                contentDescription = null,
+                                tint = CoralJoy,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "بهترین زنجیره درست: ${quizState.bestCombo.toPersianDigits()} پیاپی!",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Color(0xFF7C2D12)
+                            )
+                        }
+                    }
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 Button(
